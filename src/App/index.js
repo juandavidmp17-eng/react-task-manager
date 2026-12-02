@@ -12,6 +12,7 @@ function App() {
     saveItem: saveTodos,
     loading,
     error,
+    retry,
   } = useLocalStorage('TODOS_V1', INITIAL_TODOS);
 
   const [newTodoValue, setNewTodoValue] = useState('');
@@ -29,13 +30,18 @@ function App() {
   }
 
   // Estado de error
-  if (error) {
-    return (
-      <div className="App">
-        <p>Ocurrió un error al cargar tus tareas.</p>
-      </div>
-    );
-  }
+if (error) {
+  return (
+    <div className="App">
+      <h2>No pudimos cargar tus tareas</h2>
+      <p>Ocurrió un problema al recuperar los datos.</p>
+
+      <button onClick={retry}>
+        Intentar nuevamente
+      </button>
+    </div>
+  );
+}
 
   const completedTodos = todos.filter(
     (todo) => !!todo.completed
