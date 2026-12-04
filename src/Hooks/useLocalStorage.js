@@ -1,10 +1,24 @@
 
 import { useState, useEffect } from 'react';
 
+function isValidTodoList(value) {
+  return (
+    Array.isArray(value) &&
+    value.every((todo) =>
+      todo !== null &&
+      typeof todo === 'object' &&
+      typeof todo.id === 'string' &&
+      typeof todo.text === 'string' &&
+      typeof todo.completed === 'boolean'
+    )
+  );
+}
+
 function useLocalStorage(itemName, initialValue) {
   const [item, setItem] = useState(initialValue);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
@@ -12,7 +26,7 @@ function useLocalStorage(itemName, initialValue) {
 
     const retrieveData = async () => {
       setLoading(true);
-      setError(false);
+      setLoadError(null);
 
       try {
         // Simulamos una operación asíncrona.
@@ -23,12 +37,9 @@ function useLocalStorage(itemName, initialValue) {
         if (savedItem !== null) {
           const parsedItem = JSON.parse(savedItem);
 
-          // Validamos que los datos tengan el tipo esperado.
-          if (
-            Array.isArray(initialValue) &&
-            !Array.isArray(parsedItem)
-          ) {
-            throw new Error('Los datos almacenados no tienen el formato esperado.');
+          // Valida la estructura completa antes de aceptar los datos recuperados.
+          if (Array.isArray(initialValue) && !isValidTodoList(parsedItem)) {
+            throw new Error('Los datos almacenados no tienen una estructura válida.');
           }
 
           if (!cancelled) {
@@ -43,7 +54,7 @@ function useLocalStorage(itemName, initialValue) {
         console.error('Error recuperando datos:', error);
 
         if (!cancelled) {
-          setError(true);
+          setLoadError(error.message);
         }
       } finally {
         if (!cancelled) {
@@ -59,27 +70,32 @@ function useLocalStorage(itemName, initialValue) {
     };
   }, [itemName, initialValue, retryCount]);
 
-  function saveItem(newItem) {
-    try {
-      if (
-        Array.isArray(initialValue) &&
-        !Array.isArray(newItem)
-      ) {
-        throw new Error('El valor debe ser un array.');
-      }
-
-      window.localStorage.setItem(
-        itemName,
-        JSON.stringify(newItem)
+function saveItem(newItem) {
+  try {
+    if (
+      Array.isArray(initialValue) &&
+      !isValidTodoList(newItem)
+    ) {
+      throw new Error(
+        'No se puede guardar una lista de tareas inválida.'
       );
-
-      setItem(newItem);
-      setError(false);
-    } catch (error) {
-      console.error('Error guardando datos:', error);
-      setError(true);
     }
+
+    window.localStorage.setItem(
+      itemName,
+      JSON.stringify(newItem)
+    );
+
+    setItem(newItem);
+    setSaveError(null);
+    return true;
+
+  } catch (error) {
+    console.error('Error guardando datos:', error);
+    setSaveError(error.message);
+    return false;
   }
+}
 
   function retry() {
     setRetryCount(previousCount => previousCount + 1);
@@ -89,7 +105,8 @@ function useLocalStorage(itemName, initialValue) {
     item,
     saveItem,
     loading,
-    error,
+    loadError,
+    saveError,
     retry,
   };
 }

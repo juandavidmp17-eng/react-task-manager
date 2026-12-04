@@ -11,7 +11,8 @@ function App() {
     item: todos,
     saveItem: saveTodos,
     loading,
-    error,
+    loadError,
+    saveError,
     retry,
   } = useLocalStorage('TODOS_V1', INITIAL_TODOS);
 
@@ -30,12 +31,13 @@ function App() {
   }
 
   // Estado de error
-if (error) {
+if (loadError) {
   return (
     <div className="App">
       <h2>No pudimos cargar tus tareas</h2>
       <p>Ocurrió un problema al recuperar los datos.</p>
 
+      <p>{loadError}</p>
       <button onClick={retry}>
         Intentar nuevamente
       </button>
@@ -65,43 +67,48 @@ if (error) {
     return true;
   });
 
-  function toggleTodo(id) {
-    const newTodos = todos.map((todo) =>
-      todo.id === id
-        ? { ...todo, completed: !todo.completed }
-        : todo
-    );
+  
+function toggleTodo(id) {
+  const newTodos = todos.map((todo) =>
+    todo.id === id
+      ? { ...todo, completed: !todo.completed }
+      : todo
+  );
 
-    saveTodos(newTodos);
-  }
+  return saveTodos(newTodos);
+}
 
-  function deleteTodo(id) {
-    const newTodos = todos.filter(
-      (todo) => todo.id !== id
-    );
+function deleteTodo(id) {
+  const newTodos = todos.filter(
+    (todo) => todo.id !== id
+  );
 
-    saveTodos(newTodos);
-  }
+  return saveTodos(newTodos);
+}
 
-  function addTodo(event) {
-    event.preventDefault();
+function addTodo(event) {
+  event.preventDefault();
 
-    const text = newTodoValue.trim();
+  const text = newTodoValue.trim();
 
-    if (!text) return;
+  if (!text) return;
 
-    const newTodo = {
-      id: crypto.randomUUID(),
-      text,
-      completed: false,
-    };
+  const newTodo = {
+    id: crypto.randomUUID(),
+    text,
+    completed: false,
+  };
 
-    const newTodos = [...todos, newTodo];
+  const newTodos = [...todos, newTodo];
 
-    saveTodos(newTodos);
-    setNewTodoValue('');
-    setShowNewTodoForm(false);
-  }
+  const saved = saveTodos(newTodos);
+
+  if (!saved) return;
+
+  setNewTodoValue('');
+  setShowNewTodoForm(false);
+}
+
 
   return (
     <AppUI
@@ -119,6 +126,7 @@ if (error) {
       showNewTodoForm={showNewTodoForm}
       setShowNewTodoForm={setShowNewTodoForm}
       addTodo={addTodo}
+      saveError={saveError}
     />
   );
 }

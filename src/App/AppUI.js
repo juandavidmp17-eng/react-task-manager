@@ -23,6 +23,7 @@ import { TodoFilters } from '../TodoFilters';
   showNewTodoForm,
   setShowNewTodoForm,
   addTodo,
+  saveError,
 
 
   }) {
@@ -32,6 +33,8 @@ import { TodoFilters } from '../TodoFilters';
 
 return (
     <div className="App">
+      {saveError && <p role="alert">No se pudieron guardar los cambios: {saveError}</p>}
+
       <TodoCounter
         completed={completedTodos}
         total={todos.length}
